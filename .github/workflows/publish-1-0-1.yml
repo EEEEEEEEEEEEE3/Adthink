@@ -14,7 +14,8 @@ jobs:
           curl -fsSL -A "Mozilla/5.0" -X POST -o /tmp/app-debug.apk "https://temp.sh/owpNK/adthink-debug.apk"
           echo "e0c43267528825cf8fba01b9a05a224e2be9ad5c3b138b4780c99796dde160c2  /tmp/app-debug.apk" | sha256sum -c -
       - run: |
-          mkdir -p /tmp/src && cd /tmp/src && unzip -q /tmp/src.zip
+          python3 -c "import zipfile; zipfile.ZipFile('/tmp/src.zip').extractall('/tmp/src')"
+          chmod +x /tmp/src/adthink-app/gradlew
           cp -a /tmp/src/. "$GITHUB_WORKSPACE/"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com

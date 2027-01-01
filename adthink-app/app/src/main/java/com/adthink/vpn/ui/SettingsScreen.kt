@@ -1,15 +1,24 @@
 package com.adthink.vpn.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -20,20 +29,30 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adthink.vpn.AppStore
+import com.adthink.vpn.DiagLog
 import com.adthink.vpn.EngineBridge
 import com.adthink.vpn.QosProfiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
@@ -44,6 +63,43 @@ fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
     var maxTtl by remember(revision) { mutableFloatStateOf(qos.maxTtlSec.toFloat()) }
     var bootstrap by remember(revision) { mutableStateOf(qos.bootstrap) }
     val engineVersion = remember { EngineBridge.version() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val logScroll = rememberScrollState()
+    var logText by remember { mutableStateOf("") }
+    var logCount by remember { mutableIntStateOf(0) }
+    var copied by remember { mutableStateOf(false) }
+
+    val refreshLogs: () -> Unit = {
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                DiagLog.dump(context.applicationContext, EngineBridge.diagLog())
+            }
+            logText = text
+            logCount = DiagLog.count()
+        }
+    }
+    val copyLogs: () -> Unit = {
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                DiagLog.dump(context.applicationContext, EngineBridge.diagLog())
+            }
+            logText = text
+            logCount = DiagLog.count()
+            runCatching {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Adthink error logs", text))
+            }
+            copied = true
+        }
+    }
+    LaunchedEffect(Unit) { refreshLogs() }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(4000)
+            copied = false
+        }
+    }
 
     Column(
         Modifier
@@ -340,14 +396,84 @@ fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
         }
         Spacer(Modifier.height(20.dp))
 
-        SectionLabel("About")
+        SectionLabel("Error logs")
         ACard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Adthink 1.0.4", color = AC.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Device logs",
+                    color = AC.Text,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Pill("$logCount lines", AC.Blue)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Adthink is a DNS VPN and ad blocker. By default only DNS goes through the tunnel; lockdown mode uses a full tunnel. Its DNS protocol engine is AdGuard dnsproxy (MIT license), built as a native Go library.",
+                "VPN, network change and engine errors with timestamps. Tap Copy logs, then paste the text in the chat to send it back.",
+                color = AC.Muted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AC.Surface2)
+                    .border(1.dp, AC.Stroke, RoundedCornerShape(12.dp))
+                    .verticalScroll(logScroll)
+                    .padding(10.dp)
+            ) {
+                SelectionContainer {
+                    Text(
+                        logText.ifEmpty { "Loading…" },
+                        color = AC.Text,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 14.sp,
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = copyLogs) {
+                    Text(
+                        if (copied) "Copied" else "Copy logs",
+                        color = AC.Emerald,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                TextButton(onClick = refreshLogs) {
+                    Text("Refresh", color = AC.Text)
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = {
+                    DiagLog.clear()
+                    refreshLogs()
+                }) {
+                    Text("Clear", color = AC.Muted)
+                }
+            }
+            if (copied) {
+                Text(
+                    "Copied to clipboard. Paste it in the chat.",
+                    color = AC.Emerald,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+
+        SectionLabel("About")
+        ACard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Adthink 1.0.6", color = AC.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Adthink is a DNS VPN and ad blocker. By default only DNS goes through the tunnel; lockdown mode uses a full tunnel. Its DNS protocol engine is written in Rust (libadthink.so).",
                 color = AC.Muted,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,

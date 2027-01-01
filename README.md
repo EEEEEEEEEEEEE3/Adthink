@@ -8,10 +8,19 @@ Beta repo (experimental QoS, anti-censorship, storage and RAM work): https://git
 
 ## Download
 
-- Stable APK v1.0.5: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.5/app-debug.apk (32,096,664 bytes)
-- SHA-256: `831badae629d865a989cbbae993500b64e38c602c1230ab866c18b4b7b3e5f7b`
+- Stable APK v1.0.6: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.6/app-debug.apk (32,129,432 bytes)
+- SHA-256: `827a973c431c48d1bd84d204d39670a7e9b43a2ee995a6f09d2309081748192c`
 - Web page: https://eeeeeeeeeeeee3.github.io/Adthink/
 - Beta APKs v1.1.0-beta3: https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases
+
+### What changed in v1.0.6
+
+Error logs in Settings, so you can copy the device log and send it back.
+
+- Settings -> Error logs is a new card. It shows a live preview of the log, with a Copy logs button, a Refresh button and a Clear button. Tap Copy logs and paste the text in the chat.
+- The copied text has three parts: a device header (app version, phone or tablet model, Android version, CPU types), the app events (VPN service start and stop, establish result, lockdown mode changes, network changes with transport/validated/DNS details, engine errors) and the native engine log (session start and end, critical task failures, TUN read and write errors, TCP connect failures, connection and flow limits).
+- The app events are saved in `adthink_events.log` in the app data folder (latest 400 lines), so events from before a crash or restart are still there. The native log keeps the latest 300 lines in memory. Both logs also go to logcat (`AdthinkDiag` and `AdthinkEngine`).
+- No tunnel behavior was changed in this build. The new log shows the VPN network callback events, so the next report can show why lockdown plus Wi-Fi fails on the tablet.
 
 ### What changed in v1.0.5
 

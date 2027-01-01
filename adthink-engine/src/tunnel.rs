@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex as StdMutex};
 use std::time::Duration;
 
+use crate::diag;
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use netstack_smoltcp::udp::{ReadHalf, WriteHalf};
@@ -108,6 +109,13 @@ pub fn start(fd: i32, mtu: usize, dns_addr: String, full: bool) -> Result<(), St
     }
 
     let _enter = crate::rt().enter();
+    diag::info(
+        "tunnel",
+        &format!(
+            "starting TUN session fd={fd} mtu={mtu} dns={dns_ip} mode={}",
+            if full { "full-tunnel" } else { "dns-only" }
+        ),
+    );
     // SAFETY: `owned` owns the TUN fd and keeps it open and unchanged for the
     // whole lifetime of the AsyncFd.
     let afd = Arc::new(
@@ -158,6 +166,7 @@ pub fn stop() {
     let Some(sess) = sess else {
         return;
     };
+    diag::info("tunnel", &format!("stop requested for session {}", sess.id));
     let _ = sess.cancel_tx.send(true);
     let (lock, cv) = &*sess.done;
     let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -175,6 +184,7 @@ pub fn stop() {
         }
     }
     sess.active.store(false, Ordering::SeqCst);
+    diag::info("tunnel", &format!("session {} stopped", sess.id));
     // Dropping `sess` drops the watch sender, which cancels any detached child
     // task still holding a receiver.
 }
@@ -324,6 +334,7 @@ async fn run_session(
         }
     }
 
+    diag::info("tunnel", &format!("session {id} running"));
     let mut cancel_wait = cancel.clone();
     if !cancel_wait.is_cancelled() {
         tokio::select! {
@@ -331,9 +342,15 @@ async fn run_session(
             _ = cancel_wait.cancelled() => {}
             ended = critical.join_next() => {
                 match ended {
-                    Some(Ok(name)) => eprintln!("adthink: tunnel task stopped: {name}"),
+                    Some(Ok(name)) => {
+                        eprintln!("adthink: tunnel task stopped: {name}");
+                        diag::error("tunnel", &format!("critical task stopped on its own: {name} (session {id}); closing tunnel"));
+                    }
                     Some(Err(e)) if e.is_cancelled() => {}
-                    Some(Err(e)) => eprintln!("adthink: tunnel task failed: {e}"),
+                    Some(Err(e)) => {
+                        eprintln!("adthink: tunnel task failed: {e}");
+                        diag::error("tunnel", &format!("critical task failed: {e} (session {id}); closing tunnel"));
+                    }
                     None => {}
                 }
             }
@@ -344,6 +361,7 @@ async fn run_session(
     while critical.join_next().await.is_some() {}
 
     active.store(false, Ordering::SeqCst);
+    diag::info("tunnel", &format!("session {id} ended"));
     {
         let mut g = sess_lock();
         if g.as_ref().map(|s| s.id) == Some(id) {
@@ -923,7 +941,10 @@ async fn dns_only_loop(
             _ = cancel.cancelled() => break,
             r = read_packet(&afd, &mut buf) => match r {
                 Ok(n) => n,
-                Err(()) => break,
+                Err(()) => {
+                    diag::error("tun", "TUN read failed (dns-only); closing reader");
+                    break;
+                }
             },
         };
         if n == 0 {
@@ -958,7 +979,10 @@ async fn tun_full_loop(
             _ = cancel.cancelled() => break,
             r = read_packet(&afd, &mut buf) => match r {
                 Ok(n) => n,
-                Err(()) => break,
+                Err(()) => {
+                    diag::error("tun", "TUN read failed (full-tunnel); closing reader");
+                    break;
+                }
             },
         };
         if n == 0 {
@@ -973,7 +997,13 @@ async fn tun_full_loop(
                 let sent = tokio::select! {
                     biased;
                     _ = cancel.cancelled() => false,
-                    r = stack_sink.send(frame) => r.is_ok(),
+                    r = stack_sink.send(frame) => match r {
+                        Ok(()) => true,
+                        Err(e) => {
+                            diag::error("tun", &format!("send to full-tunnel stack failed: {e}; closing reader"));
+                            false
+                        }
+                    },
                 };
                 if !sent {
                     break;
@@ -999,10 +1029,18 @@ async fn stack_egress_loop(
         match item {
             Some(Ok(pkt)) => {
                 if writer_tx.send(pkt).is_err() {
+                    diag::error("tunnel", "TUN writer channel closed (stack egress); stopping egress");
                     break;
                 }
             }
-            Some(Err(_)) | None => break,
+            Some(Err(e)) => {
+                diag::error("tunnel", &format!("stack egress error: {e}"));
+                break;
+            }
+            None => {
+                diag::error("tunnel", "stack egress stream ended; stopping egress");
+                break;
+            }
         }
     }
 }
@@ -1031,6 +1069,14 @@ async fn tcp_accept_loop(mut listener: TcpListener, mut cancel: Cancel, dns_ip: 
             continue;
         }
         let Ok(permit) = sem.clone().try_acquire_owned() else {
+            static DROPPED: AtomicU64 = AtomicU64::new(0);
+            let n = DROPPED.fetch_add(1, Ordering::Relaxed) + 1;
+            if n <= 5 || n % 100 == 0 {
+                diag::error(
+                    "tunnel",
+                    &format!("TCP connection limit {MAX_TCP_CONNS} reached; dropped {n} connections so far (last remote {remote})"),
+                );
+            }
             drop(stream);
             continue;
         };
@@ -1049,7 +1095,22 @@ async fn handle_tcp_conn(
         _ = cancel.cancelled() => return,
         r = tokio::time::timeout(TCP_CONNECT_TIMEOUT, tokio::net::TcpStream::connect(remote)) => match r {
             Ok(Ok(sock)) => sock,
-            _ => return,
+            Ok(Err(e)) => {
+                static FAILED: AtomicU64 = AtomicU64::new(0);
+                let n = FAILED.fetch_add(1, Ordering::Relaxed) + 1;
+                if n <= 10 || n % 50 == 0 {
+                    diag::error("relay", &format!("TCP connect to {remote} failed: {e} (total failed {n})"));
+                }
+                return;
+            }
+            Err(_) => {
+                static TIMED_OUT: AtomicU64 = AtomicU64::new(0);
+                let n = TIMED_OUT.fetch_add(1, Ordering::Relaxed) + 1;
+                if n <= 10 || n % 50 == 0 {
+                    diag::error("relay", &format!("TCP connect to {remote} timed out after {TCP_CONNECT_TIMEOUT:?} (total timed out {n})"));
+                }
+                return;
+            }
         },
     };
     let _ = out.set_nodelay(true);
@@ -1097,7 +1158,10 @@ async fn udp_dispatch_loop(
             _ = cancel.cancelled() => break,
             m = udp_read.next() => match m {
                 Some(m) => m,
-                None => break,
+                None => {
+                    diag::error("tunnel", "UDP dispatch stream ended; stopping UDP forwarding");
+                    break;
+                }
             },
         };
         let (payload, local, remote) = msg;
@@ -1129,10 +1193,23 @@ async fn udp_dispatch_loop(
         {
             let map = flows.lock().unwrap_or_else(|e| e.into_inner());
             if map.len() >= MAX_UDP_FLOWS {
+                static DROPPED_UDP: AtomicU64 = AtomicU64::new(0);
+                let n = DROPPED_UDP.fetch_add(1, Ordering::Relaxed) + 1;
+                if n <= 5 || n % 100 == 0 {
+                    diag::error(
+                        "tunnel",
+                        &format!("UDP flow limit {MAX_UDP_FLOWS} reached; dropped {n} datagrams so far (last remote {remote})"),
+                    );
+                }
                 continue;
             }
         }
         let Some(sock) = make_udp_socket(remote).await else {
+            static UDP_SOCK_FAIL: AtomicU64 = AtomicU64::new(0);
+            let n = UDP_SOCK_FAIL.fetch_add(1, Ordering::Relaxed) + 1;
+            if n <= 10 || n % 50 == 0 {
+                diag::error("relay", &format!("UDP socket for {remote} failed (total failed {n})"));
+            }
             continue;
         };
         let (tx, rx) = mpsc::channel::<Vec<u8>>(64);

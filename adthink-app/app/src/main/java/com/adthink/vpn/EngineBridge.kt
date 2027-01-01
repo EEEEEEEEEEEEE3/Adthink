@@ -41,6 +41,7 @@ object EngineBridge {
     }
 
     fun reportError(message: String) {
+        DiagLog.error("error", message)
         lastError.value = message
     }
 
@@ -93,6 +94,11 @@ object EngineBridge {
         }.onFailure {
             if (err == null) err = "Blocklist error: ${it.message ?: it.javaClass.simpleName}"
         }
+        if (err != null) {
+            DiagLog.error("engine", "apply failed: $err")
+        } else {
+            DiagLog.log("engine", "config applied: servers=${profile.urls.size} mode=${profile.mode} rules=${blockRuleCount.value ?: 0}")
+        }
         lastError.value = err
         return err == null
     }
@@ -133,6 +139,9 @@ object EngineBridge {
     }.getOrDefault(emptyList())
 
     fun version(): String = runCatching { Engine.version() }.getOrDefault("Adthink Engine")
+
+    /** Native engine event/error log (for Settings -> Error logs). */
+    fun diagLog(): String = runCatching { Engine.diagLog() }.getOrDefault("")
 
     fun clearLog() {
         runCatching { Engine.clearQueryLog() }

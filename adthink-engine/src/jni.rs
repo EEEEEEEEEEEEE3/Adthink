@@ -32,6 +32,7 @@ pub extern "system" fn Java_com_adthink_engine_Engine_start<'caller>(
             let dns = dns_addr.try_to_string(env)?;
             let mtu = if mtu <= 0 { 1500 } else { mtu as usize };
             if let Err(e) = crate::tunnel::start(fd as i32, mtu, dns, false) {
+                crate::diag::error("tunnel", &format!("Engine.start failed: {e}"));
                 throw_exception(env, &e);
             }
             Ok(())
@@ -56,6 +57,7 @@ pub extern "system" fn Java_com_adthink_engine_Engine_startFullTunnel<'caller>(
             let dns = dns_addr.try_to_string(env)?;
             let mtu = if mtu <= 0 { 1500 } else { mtu as usize };
             if let Err(e) = crate::tunnel::start(fd as i32, mtu, dns, true) {
+                crate::diag::error("tunnel", &format!("Engine.startFullTunnel failed: {e}"));
                 throw_exception(env, &e);
             }
             Ok(())
@@ -217,6 +219,20 @@ pub extern "system" fn Java_com_adthink_engine_Engine_version<'caller>(
     unowned_env
         .with_env(|env| -> jni::errors::Result<JString<'caller>> {
             JString::from_str(env, "Adthink Engine 1.0.0 (Rust)")
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Returns the recent native engine log lines (for Settings -> Error logs).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_adthink_engine_Engine_diagLog<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+) -> JString<'caller> {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<JString<'caller>> {
+            let out = crate::diag::text();
+            JString::from_str(env, out)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }

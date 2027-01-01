@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.database.ContentObserver
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -38,6 +39,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * a foreground service with type systemExempted (fallback connectedDevice),
  * startForeground called at once, establish() on the main thread, a configure
  * intent, and allowFamily for IPv4/IPv6 in DNS-only mode.
+ *
+ * Errors and state changes are also written to [DiagLog] so the user can copy
+ * them from Settings -> Error logs.
  */
 class AdthinkVpnService : VpnService() {
 
@@ -62,6 +66,7 @@ class AdthinkVpnService : VpnService() {
     @Volatile private var fullTunnel = false
     private var lockdownObserver: ContentObserver? = null
     private var lastEstablishError: String? = null
+    private var engineDeadLogged = false
 
     // While connected, VpnService.isLockdownEnabled() reports whether the
     // system currently applies lockdown to this VPN (it returns false before
@@ -70,6 +75,7 @@ class AdthinkVpnService : VpnService() {
     private val lockdownCheck = object : Runnable {
         override fun run() {
             maybeReestablishForLockdownChange()
+            checkEngineAlive()
             if (!wantStop && (active || starting)) {
                 mainHandler.postDelayed(this, 1500)
             }
@@ -78,19 +84,25 @@ class AdthinkVpnService : VpnService() {
 
     override fun onCreate() {
         super.onCreate()
+        DiagLog.init(this)
+        DiagLog.log("vpn", "service created")
         registerLockdownObserver()
         mainHandler.postDelayed(lockdownCheck, 1500)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DiagLog.log(
+            "vpn",
+            "onStartCommand action=${intent?.action ?: "null"} active=$active starting=$starting fullTunnel=$fullTunnel"
+        )
         // A null intent means the system restarted the service after a process
         // kill. Do not start a tunnel without the user tapping Connect.
         if (intent == null) {
-            stopVpn()
+            stopVpn("system restart with null intent")
             return START_NOT_STICKY
         }
         when (intent.action) {
-            ACTION_STOP -> stopVpn()
+            ACTION_STOP -> stopVpn("ACTION_STOP")
             else -> {
                 // If the system re-delivers the VPN intent while a tunnel is
                 // up, keep the live tunnel unless the lockdown mode changed.
@@ -98,7 +110,10 @@ class AdthinkVpnService : VpnService() {
                     val lockdown = lockdownNow()
                     if (lockdown != fullTunnel && !wantStop) {
                         Log.i(TAG, "onStartCommand: lockdown mode changed (lockdown=$lockdown, fullTunnel=$fullTunnel); re-establishing tunnel")
+                        DiagLog.log("vpn", "onStartCommand: lockdown changed (lockdown=$lockdown fullTunnel=$fullTunnel); re-establishing")
                         reestablishTunnel(lockdown)
+                    } else {
+                        DiagLog.log("vpn", "onStartCommand: tunnel already active; keeping it")
                     }
                 } else {
                     startVpn()
@@ -138,7 +153,10 @@ class AdthinkVpnService : VpnService() {
         for (key in listOf("always_on_vpn_app", "always_on_vpn_lockdown")) {
             runCatching {
                 contentResolver.registerContentObserver(Settings.Secure.getUriFor(key), false, observer)
-            }.onFailure { Log.w(TAG, "Could not observe setting $key", it) }
+            }.onFailure {
+                Log.w(TAG, "Could not observe setting $key", it)
+                DiagLog.error("vpn", "could not observe setting $key: ${it.message}")
+            }
         }
         lockdownObserver = observer
     }
@@ -155,11 +173,13 @@ class AdthinkVpnService : VpnService() {
         val lockdown = lockdownNow()
         if (lockdown == fullTunnel) return
         Log.i(TAG, "Lockdown mode changed while connected (lockdown=$lockdown, fullTunnel=$fullTunnel); re-establishing tunnel")
+        DiagLog.log("vpn", "lockdown mode changed while connected (lockdown=$lockdown fullTunnel=$fullTunnel); re-establishing")
         reestablishTunnel(lockdown)
     }
 
     private fun reestablishTunnel(desiredFullTunnel: Boolean) {
         if (starting || wantStop) return
+        DiagLog.log("vpn", "re-establish tunnel: full=$desiredFullTunnel (old full=$fullTunnel)")
         starting = true
         active = false
         // Stop the running engine first: it closes the old TUN fd, so the next
@@ -168,8 +188,32 @@ class AdthinkVpnService : VpnService() {
         mainHandler.post { establishTunnel(desiredFullTunnel) }
     }
 
+    /** Logs once when the native TUN loop is no longer running. */
+    private fun checkEngineAlive() {
+        if (!active || starting || wantStop) {
+            engineDeadLogged = false
+            return
+        }
+        val alive = runCatching { Engine.running() }.getOrElse {
+            DiagLog.error("engine", "Engine.running() call failed: ${it.message ?: it.javaClass.simpleName}")
+            return
+        }
+        if (!alive) {
+            if (!engineDeadLogged) {
+                DiagLog.error(
+                    "engine",
+                    "Engine.running() is false while the VPN service is active (fullTunnel=$fullTunnel)"
+                )
+                engineDeadLogged = true
+            }
+        } else {
+            engineDeadLogged = false
+        }
+    }
+
     private fun startVpn() {
         if (active || starting) return
+        DiagLog.log("vpn", "start requested")
         starting = true
         wantStop = false
         startNetworkTracking()
@@ -179,6 +223,7 @@ class AdthinkVpnService : VpnService() {
             starting = false
             return
         }
+        DiagLog.log("vpn", "foreground service started; activeNet=${netSummary(activeNetwork())}")
         mainHandler.removeCallbacks(lockdownCheck)
         mainHandler.postDelayed(lockdownCheck, 1500)
 
@@ -188,8 +233,10 @@ class AdthinkVpnService : VpnService() {
             // Push upstreams + rules before the tunnel starts (blocking is fine here).
             if (!EngineBridge.apply(store)) {
                 Log.w(TAG, "Engine config has an error; starting tunnel anyway")
+                DiagLog.error("engine", "config has an error; starting tunnel anyway: ${EngineBridge.lastError.value ?: "unknown"}")
             }
             if (wantStop) {
+                DiagLog.log("vpn", "stop requested while applying config; not starting tunnel")
                 mainHandler.post { starting = false }
                 return@Thread
             }
@@ -204,6 +251,7 @@ class AdthinkVpnService : VpnService() {
             val err1 = startForegroundWithType(ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED, notif)
             if (err1 == null) return true
             Log.w(TAG, "systemExempted type failed ($err1); trying connectedDevice")
+            DiagLog.error("vpn", "foreground type systemExempted failed: $err1; trying connectedDevice")
             val err2 = startForegroundWithType(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, notif)
             if (err2 == null) return true
             Log.e(TAG, "startForeground failed: $err1 / $err2")
@@ -230,6 +278,7 @@ class AdthinkVpnService : VpnService() {
     }
 
     private fun failStart(message: String) {
+        DiagLog.error("vpn", "start failed: $message")
         EngineBridge.reportError(message)
         mainHandler.post {
             starting = false
@@ -242,6 +291,42 @@ class AdthinkVpnService : VpnService() {
         }
     }
 
+    private fun activeNetwork(): Network? =
+        runCatching { getSystemService(ConnectivityManager::class.java)?.activeNetwork }.getOrNull()
+
+    /** Short text about a network for the error log. */
+    private fun netSummary(network: Network?): String {
+        if (network == null) return "network=none"
+        return runCatching {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val caps = cm?.getNetworkCapabilities(network)
+            val lp = cm?.getLinkProperties(network)
+            val transports = ArrayList<String>()
+            if (caps != null) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.add("wifi")
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.add("cell")
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.add("eth")
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.add("vpn")
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) transports.add("bt")
+            }
+            val capsText = if (caps == null) {
+                "caps=null"
+            } else {
+                "transport=${transports.joinToString("+").ifEmpty { "none" }}" +
+                    " internet=${caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)}" +
+                    " validated=${caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)}"
+            }
+            val lpText = if (lp == null) {
+                "lp=null"
+            } else {
+                "if=${lp.interfaceName}" +
+                    " dns=${lp.dnsServers.joinToString(",") { it.hostAddress ?: "?" }}" +
+                    " addr=${lp.linkAddresses.joinToString(",") { it.address.hostAddress ?: "?" }}"
+            }
+            "net=$network $capsText $lpText"
+        }.getOrElse { "net=$network (info error: ${it.message})" }
+    }
+
     /**
      * Builds the VPN interface. In full-tunnel mode (lockdown) it adds IPv6
      * and default IPv4/IPv6 routes so all traffic enters the TUN; otherwise
@@ -249,6 +334,11 @@ class AdthinkVpnService : VpnService() {
      */
     private fun establishInterface(full: Boolean): ParcelFileDescriptor? {
         Log.i(TAG, "Establishing tunnel (lockdown=$full)")
+        val activeNet = activeNetwork()
+        DiagLog.log(
+            "vpn",
+            "establish begin: full=$full active=${netSummary(activeNet)} lockdownNow=${lockdownNow()}"
+        )
         return try {
             val configureIntent = PendingIntent.getActivity(
                 this, 0, Intent(this, MainActivity::class.java),
@@ -278,8 +368,10 @@ class AdthinkVpnService : VpnService() {
                 builder.addDisallowedApplication(packageName)
             } catch (e: PackageManager.NameNotFoundException) {
                 Log.w(TAG, "Could not exclude own package from VPN", e)
+                DiagLog.error("vpn", "addDisallowedApplication failed: ${e.message}")
             } catch (e: Exception) {
                 Log.w(TAG, "addDisallowedApplication failed", e)
+                DiagLog.error("vpn", "addDisallowedApplication failed: ${e.message}")
             }
             if (!full) {
                 // DNS-only mode: let apps that support it bypass the VPN.
@@ -287,12 +379,11 @@ class AdthinkVpnService : VpnService() {
                     builder.allowBypass()
                 } catch (e: Exception) {
                     Log.w(TAG, "allowBypass failed", e)
+                    DiagLog.error("vpn", "allowBypass failed: ${e.message}")
                 }
             }
             // Follow the current active network so Wi-Fi <-> mobile switches
             // keep working while the VPN is up.
-            val cm = getSystemService(ConnectivityManager::class.java)
-            val activeNet = cm?.activeNetwork
             if (activeNet != null) {
                 builder.setUnderlyingNetworks(arrayOf(activeNet))
             } else {
@@ -305,20 +396,30 @@ class AdthinkVpnService : VpnService() {
                 builder.allowFamily(OsConstants.AF_INET)
                 builder.allowFamily(OsConstants.AF_INET6)
             }
-            builder.establish()
+            val pfd = builder.establish()
+            if (pfd == null) {
+                lastEstablishError = "establish() returned null"
+                DiagLog.error("vpn", "establish() returned null (full=$full)")
+            } else {
+                DiagLog.log("vpn", "establish ok: full=$full fd=${pfd.fd} active=${netSummary(activeNet)}")
+            }
+            pfd
         } catch (e: Exception) {
             lastEstablishError = e.message ?: e.javaClass.simpleName
             Log.e(TAG, "VPN establish() failed", e)
+            DiagLog.error("vpn", "establish() threw ${e.javaClass.simpleName}: ${e.message}")
             null
         }
     }
 
     private fun establishTunnel(forcedFull: Boolean? = null) {
         if (wantStop) {
+            DiagLog.log("vpn", "establishTunnel skipped: stop was requested")
             starting = false
             return
         }
         lastEstablishError = null
+        DiagLog.log("vpn", "establishTunnel begin: forcedFull=$forcedFull")
         // Lockdown (Always-on VPN + "Block connections without VPN") blocks
         // every packet that does not leave through the VPN. A DNS-only tunnel
         // would leave the device without internet, so in lockdown route all
@@ -333,6 +434,7 @@ class AdthinkVpnService : VpnService() {
         // tunnel right away.
         if (pfd != null && forcedFull == null && !full && lockdownNow()) {
             Log.i(TAG, "Lockdown is active; rebuilding tunnel as full tunnel")
+            DiagLog.log("vpn", "lockdown is active after establish; rebuilding as full tunnel")
             runCatching { pfd.close() }
             full = true
             pfd = establishInterface(true)
@@ -344,6 +446,7 @@ class AdthinkVpnService : VpnService() {
             return
         }
         if (wantStop) {
+            DiagLog.log("vpn", "stop requested right after establish; closing tunnel")
             runCatching { pfd.close() }
             starting = false
             return
@@ -351,6 +454,7 @@ class AdthinkVpnService : VpnService() {
         fullTunnel = full
         val startFull = full
         val tun = pfd
+        DiagLog.log("vpn", "starting engine: full=$startFull mtu=$MTU dns=$DNS_ADDR fd=${tun.fd}")
         Thread({
             val fd = tun.detachFd()
             try {
@@ -362,6 +466,7 @@ class AdthinkVpnService : VpnService() {
                 if (wantStop) {
                     // Disconnect arrived while the engine was starting.
                     Log.i(TAG, "Stop requested during engine start; stopping tunnel")
+                    DiagLog.log("vpn", "stop requested during engine start; stopping tunnel")
                     runCatching { Engine.stop() }
                     mainHandler.post {
                         starting = false
@@ -375,8 +480,10 @@ class AdthinkVpnService : VpnService() {
                     return@Thread
                 }
                 Log.i(TAG, if (startFull) "VPN tunnel is up (full tunnel)" else "VPN tunnel is up")
+                DiagLog.log("vpn", "engine started: full=$startFull running=${Engine.running()}")
                 mainHandler.post {
                     if (wantStop) {
+                        DiagLog.log("vpn", "stop requested before tunnel went active; stopping")
                         runCatching { Engine.stop() }
                         starting = false
                         active = false
@@ -389,11 +496,13 @@ class AdthinkVpnService : VpnService() {
                     }
                     starting = false
                     active = true
+                    engineDeadLogged = false
                     running.value = true
                     updateNotification()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Engine start failed", e)
+                DiagLog.error("engine", "start failed (full=$startFull): ${e.javaClass.simpleName}: ${e.message}")
                 runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
                 runCatching { Engine.stop() }
                 failStart("Could not start the DNS engine: ${e.message ?: "unknown error"}")
@@ -407,23 +516,32 @@ class AdthinkVpnService : VpnService() {
             val cm = getSystemService(ConnectivityManager::class.java) ?: return
             val cb = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
+                    DiagLog.log("net", "onAvailable ${netSummary(network)}")
                     mainHandler.post {
                         runCatching { setUnderlyingNetworks(arrayOf(network)) }
+                            .onFailure { DiagLog.error("net", "setUnderlyingNetworks onAvailable failed: ${it.message}") }
                     }
                 }
 
                 override fun onLost(network: Network) {
+                    DiagLog.log("net", "onLost ${netSummary(network)}")
                     // Keep the remaining active network (or let the system pick
                     // one) when the default network goes away.
                     mainHandler.post {
                         val active = runCatching { cm.activeNetwork }.getOrNull()
+                        DiagLog.log("net", "onLost fallback active=${netSummary(active)}")
                         runCatching { setUnderlyingNetworks(active?.let { arrayOf(it) }) }
+                            .onFailure { DiagLog.error("net", "setUnderlyingNetworks onLost failed: ${it.message}") }
                     }
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    DiagLog.log("net", "onCapabilitiesChanged ${netSummary(network)}")
                 }
             }
             netCallback = cb
             cm.registerDefaultNetworkCallback(cb)
-        }
+        }.onFailure { DiagLog.error("net", "registerDefaultNetworkCallback failed: ${it.message}") }
     }
 
     private fun stopNetworkTracking() {
@@ -434,7 +552,8 @@ class AdthinkVpnService : VpnService() {
         }
     }
 
-    private fun stopVpn() {
+    private fun stopVpn(reason: String = "stop") {
+        DiagLog.log("vpn", "stop: $reason (active=$active starting=$starting fullTunnel=$fullTunnel)")
         wantStop = true
         starting = false
         stopNetworkTracking()
@@ -494,14 +613,15 @@ class AdthinkVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        stopVpn()
+        stopVpn("onRevoke")
         super.onRevoke()
     }
 
     override fun onDestroy() {
+        DiagLog.log("vpn", "service destroyed (active=$active starting=$starting wantStop=$wantStop)")
         mainHandler.removeCallbacks(lockdownCheck)
         unregisterLockdownObserver()
-        if (active || starting) stopVpn()
+        if (active || starting) stopVpn("onDestroy")
         stopNetworkTracking()
         super.onDestroy()
     }

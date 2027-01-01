@@ -42,4 +42,7 @@ public final class Engine {
     public static native boolean running();
 
     public static native String version();
+
+    /** Event and error log from the native engine (for Settings -> Error logs). */
+    public static native String diagLog();
 }

@@ -9,6 +9,7 @@
 
 pub mod bootstrap;
 pub mod cache;
+pub mod diag;
 pub mod dns;
 pub mod dnscrypt;
 mod jni;

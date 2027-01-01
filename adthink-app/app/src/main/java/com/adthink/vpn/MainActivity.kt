@@ -30,10 +30,12 @@ class MainActivity : ComponentActivity() {
         when (result.resultCode) {
             RESULT_OK -> {
                 Log.i(TAG, "VPN consent granted")
+                DiagLog.log("app", "VPN consent granted")
                 startVpnService()
             }
             RESULT_CANCELED -> {
                 Log.w(TAG, "VPN consent cancelled")
+                DiagLog.error("app", "VPN consent cancelled")
                 EngineBridge.reportError(
                     "VPN permission was not granted. Tap Connect and choose OK in the connection request."
                 )
@@ -47,6 +49,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DiagLog.init(applicationContext)
+        DiagLog.log("app", "MainActivity created")
         enableEdgeToEdge()
         setContent {
             AdthinkTheme {
@@ -61,6 +65,7 @@ class MainActivity : ComponentActivity() {
 
     private fun connect() {
         if (consentInFlight) return
+        DiagLog.log("app", "Connect tapped")
         // Ask for VPN permission first. Asking for the notification permission
         // first and opening the VPN consent from its callback can drop the VPN
         // dialog on some Samsung builds.
@@ -132,6 +137,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVpnService() {
+        DiagLog.log("app", "starting VPN service")
         // Rethink starts the VPN service with startForegroundService; the
         // service calls startForeground at once. The service applies stored
         // upstreams and rules on its worker thread.
@@ -145,6 +151,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun disconnect() {
+        DiagLog.log("app", "Disconnect tapped")
         val intent = Intent(this, AdthinkVpnService::class.java).setAction(AdthinkVpnService.ACTION_STOP)
         try {
             startService(intent)

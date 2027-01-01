@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adthink.vpn.AdthinkVpnService
 import com.adthink.vpn.AppStore
+import com.adthink.vpn.DiagLog
 import com.adthink.vpn.EngineBridge
 import kotlinx.coroutines.delay
 
@@ -61,6 +62,7 @@ fun AdthinkApp(store: AppStore, onConnect: () -> Unit, onDisconnect: () -> Unit)
         while (running) {
             delay(2000)
             if (running && !EngineBridge.isEngineRunning()) {
+                DiagLog.error("engine", "UI watchdog: Engine.running() is false while the app shows Protected; disconnecting")
                 EngineBridge.reportError("The DNS engine stopped unexpectedly. Tap Connect to restart.")
                 onDisconnect()
                 break

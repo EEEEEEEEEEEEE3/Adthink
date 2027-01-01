@@ -38,28 +38,29 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <section class="hero">
 <h1>Private DNS.<br><span>Block ads and trackers.</span></h1>
 <p>Adthink is a new DNS VPN for Android. It filters your DNS with blocklists, races DNS pools and speaks every modern DNS protocol with the AdGuard dnsproxy engine.</p>
-<a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.3/app-debug.apk">Download APK v1.0.3</a>
-<a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.3">Release notes</a>
+<a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.4/app-debug.apk">Download APK v1.0.4</a>
+<a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.4">Release notes</a>
 <a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases/latest">Beta APK</a>
-<div class="meta">APK SHA-256: 20c52d9eb6dc9f0b71b609c1e72a7c744c06fb4ef8bd0ebf3f0c283f0b20a1bf</div>
+<div class="meta">APK SHA-256: 9fa2c17e8c534abd642c4ba3ef7e07a585babd1aeac03966e3582c699d3ffab9</div>
 </section>
 <h2 id="beta">Beta</h2>
 <div class="grid">
-<div class="card"><span class="tag">Beta</span><h3>Adthink Beta</h3><p>Test builds for experimental QoS, anti-censorship and storage/RAM work. Beta builds are unstable, debug-signed and may break. Use stable v1.0.3 for daily use.</p></div>
+<div class="card"><span class="tag">Beta</span><h3>Adthink Beta</h3><p>Test builds for experimental QoS, anti-censorship, post-quantum DNS encryption and storage/RAM work. Beta builds are unstable, debug-signed and may break. Use stable v1.0.4 for daily use.</p></div>
+<div class="card"><span class="tag">Low-level settings</span><h3>Post-quantum cryptography</h3><p>New Low-level settings section with a Post-quantum cryptography toggle (on by default). It uses X25519 + ML-KEM-768 (X25519MLKEM768) for DoH, DoT and DoQ, like AdGuard's Low-level settings. Off uses classic X25519.</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Experimental QoS</h3><p>Round-robin DNS pools, stale-answer fallback (up to 24 hours old, 30 s TTL), and cache-hit and stale counters on Home.</p></div>
 <div class="card"><span class="tag">Anti-censorship</span><h3>Proxy and leak control</h3><p>Auto proxy for Orbot/Tor (local SOCKS5/HTTP proxy), a manual SOCKS5/HTTP proxy URL, and encrypted-DNS-only mode that blocks plain UDP/TCP DNS.</p></div>
 <div class="card"><span class="tag">Details</span><h3>More detailed app</h3><p>Top queried and top blocked domains on Home, search and All/Blocked/Allowed/Errors filters in Logs, and custom blocked domains in Rules.</p></div>
 <div class="card"><span class="tag">Size</span><h3>Smaller APKs, lower RAM</h3><p>One APK per CPU type (arm64-v8a and x86_64), R8-minified release build with custom icons, and hashed block rules for lower RAM.</p></div>
-<div class="card"><span class="tag">VPN</span><h3>Rethink-style VPN service</h3><p>Foreground service types systemExempted|connectedDevice, allowFamily for IPv4/IPv6 in DNS-only mode, configure intent and main-thread establish.</p></div>
+<div class="card"><span class="tag">VPN</span><h3>Stable 1.0.4 fixes included</h3><p>Own DNS engine excluded from the VPN, allowBypass and underlying networks, lockdown off, TCP fallback pass for DoH/DoT/TCP, last-resort bootstrap DNS fallback, stop/start race fix, API 29 guard, START_NOT_STICKY, and Rethink-style foreground service types.</p></div>
 </div>
-<p class="meta"><a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta">Beta repo on GitHub</a> &nbsp;&middot;&nbsp; <a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases">Beta releases</a> &nbsp;&middot;&nbsp; Current beta: v1.1.0-beta2</p>
+<p class="meta"><a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta">Beta repo on GitHub</a> &nbsp;&middot;&nbsp; <a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases">Beta releases</a> &nbsp;&middot;&nbsp; Current beta: v1.1.0-beta3</p>
 <h2 id="features">Features</h2>
 <div class="grid">
 <div class="card"><span class="tag">Protocols</span><h3>Every main DNS protocol</h3><p>DoH (https://), DoH3 (h3://), DoQ (quic://), DoT (tls://), DNSCrypt (sdns://), plain DNS (udp:// / tcp://).</p></div>
 <div class="card"><span class="tag">No ports</span><h3>Ports are optional</h3><p>Use each protocol default: 443 for DoH/DoH3, 853 for DoQ/DoT, 53 for plain DNS. Add a port only when you need it.</p></div>
-<div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order. The default AdGuard pool uses DoQ + DoH3 + DoH, so it still works when QUIC is blocked. If all servers fail, a TCP fallback retries DoH, DoT and TCP DNS.</p></div>
+<div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order. The default AdGuard pool uses DoQ + DoH3 + DoH, so it still works when QUIC is blocked. If all servers fail, a TCP fallback retries DoH, DoT and TCP DNS, then bootstrap plain DNS is the last resort.</p></div>
 <div class="card"><span class="tag">Rules</span><h3>Blocklist upload</h3><p>Import hosts files or domain lists up to 10 MB. Enable, delete, and keep an allowlist that always wins.</p></div>
-<div class="card"><span class="tag">VPN</span><h3>One UI 9 / Android 16 fixes</h3><p>Adthink's DNS engine stays outside the VPN, the service follows the active network, and lockdown is off so the app never blocks all traffic.</p></div>
+<div class="card"><span class="tag">VPN</span><h3>One UI 9 / Android 16 fixes</h3><p>Adthink's DNS engine stays outside the VPN, the service follows the active network, and lockdown is off so the app never blocks all traffic. v1.0.4 also fixes the Android 8/9 crash, a stop/start race, and adds a last-resort DNS fallback.</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Tuning profiles</h3><p>Balanced, Gaming, Streaming and Battery saving. Query timeout, prefer IPv6 and allow insecure TLS.</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Cache, TTL and bootstrap</h3><p>DNS cache on or off, cache entries, minimum and maximum TTL, and custom bootstrap DNS servers.</p></div>
 <div class="card"><span class="tag">Logs</span><h3>Query log</h3><p>See blocked and allowed domains with type, latency and result.</p></div>
@@ -77,7 +78,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <li>The APK is debug-signed. It was tested on an Android 17 x86_64 emulator, not yet on a Samsung tablet with One UI 9 / Android 16.</li>
 <li>Lockdown mode (Block connections without VPN) is off by design: a DNS-only VPN cannot carry other apps' traffic in lockdown.</li>
 </ul>
-<footer><span>Adthink v1.0.3 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
+<footer><span>Adthink v1.0.4 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
 </main>
 </body>
 </html>

@@ -252,6 +252,12 @@ func TestAllUpstreamsFailReadableError(t *testing.T) {
 	t.Cleanup(resetStateForTest)
 
 	dead := deadUDPPort(t)
+	deadPort := fmt.Sprintf("127.0.0.1:%d", dead)
+	// Also point the last-resort fallback at a dead port so this test does not
+	// try real public bootstrap servers.
+	if err := SetQos(true, 2000, 0, 0, deadPort, false); err != nil {
+		t.Fatalf("SetQos: %v", err)
+	}
 	pool := fmt.Sprintf("h3://127.0.0.1:%d/dns-query,quic://127.0.0.1:%d", dead, dead)
 	if err := SetUpstreams(pool, "fastest", 300, false, true); err != nil {
 		t.Fatalf("SetUpstreams: %v", err)

@@ -51,14 +51,17 @@ class AdthinkVpnService : VpnService() {
     @Volatile private var wantStop = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                stopVpn()
-                return START_NOT_STICKY
-            }
+        // A null intent means the system restarted the service after a process
+        // kill. Do not start a tunnel without the user tapping Connect.
+        if (intent == null) {
+            stopVpn()
+            return START_NOT_STICKY
+        }
+        when (intent.action) {
+            ACTION_STOP -> stopVpn()
             else -> startVpn()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun startVpn() {
@@ -158,11 +161,14 @@ class AdthinkVpnService : VpnService() {
             val builder = Builder()
                 .setSession("Adthink")
                 .setMtu(MTU)
-                .setMetered(false)
                 .addAddress(VPN_ADDR, 30)
                 .addDnsServer(DNS_ADDR)
                 .addRoute(DNS_ADDR, 32)
                 .setConfigureIntent(configureIntent)
+            // setMetered was added in API 29; minSdk is 26.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                builder.setMetered(false)
+            }
             // Keep Adthink's own DNS upstream sockets outside the VPN (same as
             // Rethink). Without this, some Samsung builds route the engine's
             // DoH/DoH3 traffic into the VPN and every lookup fails.
@@ -191,7 +197,7 @@ class AdthinkVpnService : VpnService() {
             // DNS-only VPN: IPv4 and IPv6 traffic that is not DNS bypasses the
             // tunnel (same as Rethink's DNS-only mode). Without this, IPv6 apps
             // can fail while the VPN is on.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.allowFamily(OsConstants.AF_INET)
                 builder.allowFamily(OsConstants.AF_INET6)
             }
@@ -216,9 +222,32 @@ class AdthinkVpnService : VpnService() {
             val fd = pfd.detachFd()
             try {
                 Engine.start(fd.toLong(), MTU.toLong(), DNS_ADDR)
+                if (wantStop) {
+                    // Disconnect arrived while the engine was starting.
+                    Log.i(TAG, "Stop requested during engine start; stopping tunnel")
+                    runCatching { Engine.stop() }
+                    mainHandler.post {
+                        starting = false
+                        active = false
+                        running.value = false
+                        stopNetworkTracking()
+                        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                        stopSelf()
+                    }
+                    return@Thread
+                }
                 Log.i(TAG, "VPN tunnel is up")
                 mainHandler.post {
                     starting = false
+                    if (wantStop) {
+                        runCatching { Engine.stop() }
+                        active = false
+                        running.value = false
+                        stopNetworkTracking()
+                        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                        stopSelf()
+                        return@post
+                    }
                     active = true
                     running.value = true
                     updateNotification()

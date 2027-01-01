@@ -299,6 +299,11 @@ func TestUpstreamErrorGivesServfailAndLogs(t *testing.T) {
 	deadAddr := pc.LocalAddr().String()
 	_ = pc.Close()
 
+	// Point the last-resort fallback at a dead port too, so this test does not
+	// try real public bootstrap servers.
+	if err := SetQos(true, 2000, 0, 0, deadAddr, false); err != nil {
+		t.Fatalf("SetQos: %v", err)
+	}
 	if err := SetUpstreams("udp://"+deadAddr, "fastest", 250, false, false); err != nil {
 		t.Fatalf("SetUpstreams: %v", err)
 	}

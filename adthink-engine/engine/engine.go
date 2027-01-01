@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	engineVersion     = "Adthink Engine 1.0.3 (AdGuard dnsproxy v0.87.1)"
+	engineVersion     = "Adthink Engine 1.0.4 (AdGuard dnsproxy v0.87.1)"
 	defaultTimeout    = 5 * time.Second
 	maxLogEntries     = 1000
 	oldUpstreamGrace  = 30 * time.Second
@@ -319,6 +319,16 @@ func processQuery(parent context.Context, query []byte) []byte {
 		ctx, cancel := context.WithTimeout(parent, timeout)
 		resp, detail, err = cfg.exchange(ctx, req)
 		cancel()
+		if err != nil || resp == nil {
+			// Last resort: when every configured upstream failed, try the
+			// configured bootstrap servers as plain DNS with a fresh timeout.
+			// The upstream pass context above may already be expired.
+			if fbResp, fbDetail, fbErr := fallbackExchange(parent, req, qs.settings.bootstrap, cfg.timeout); fbErr == nil && fbResp != nil {
+				resp = fbResp
+				detail = fbDetail
+				err = nil
+			}
+		}
 		if err == nil && resp != nil {
 			// Apply QoS TTL limits to upstream answers, then cache them.
 			clampTTLs(resp, qs.settings.minTTL, qs.settings.maxTTL)
@@ -448,6 +458,54 @@ func poolError(err error) error {
 		msg = msg[:297] + "..."
 	}
 	return fmt.Errorf("adthink: all upstreams failed: %s", msg)
+}
+
+// fallbackExchange tries the configured bootstrap DNS servers as plain UDP DNS
+// with a fresh timeout per server. It is the last-resort path when every
+// configured upstream failed. Parent is the query context, not the expired
+// upstream timeout context.
+func fallbackExchange(parent context.Context, req *dns.Msg, servers []string, timeout time.Duration) (*dns.Msg, string, error) {
+	if len(servers) == 0 {
+		return nil, "", errors.New("adthink: no fallback DNS servers")
+	}
+	perTry := timeout
+	if perTry <= 0 {
+		perTry = defaultTimeout
+	}
+	if perTry > 4*time.Second {
+		perTry = 4 * time.Second
+	}
+	var lastErr error
+	for _, srv := range servers {
+		if parent.Err() != nil {
+			return nil, "", parent.Err()
+		}
+		addr := "udp://" + srv
+		u, err := upstream.AddressToUpstream(addr, &upstream.Options{
+			Timeout:   perTry,
+			Bootstrap: bootstrapResolver,
+		})
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		ctx, cancel := context.WithTimeout(parent, perTry)
+		resp, err := u.Exchange(ctx, req.Copy())
+		cancel()
+		_ = u.Close()
+		if err == nil && resp != nil {
+			return resp, "fallback " + srv, nil
+		}
+		if err != nil {
+			lastErr = err
+		} else {
+			lastErr = errors.New("empty fallback response")
+		}
+	}
+	if lastErr == nil {
+		lastErr = errors.New("adthink: fallback DNS failed")
+	}
+	return nil, "", lastErr
 }
 
 func (c *upstreamConfig) exchange(ctx context.Context, req *dns.Msg) (*dns.Msg, string, error) {

@@ -8,10 +8,20 @@ Beta repo (experimental QoS, anti-censorship, storage and RAM work): https://git
 
 ## Download
 
-- Stable APK v1.0.3: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.3/app-debug.apk (86,734,912 bytes)
-- SHA-256: `20c52d9eb6dc9f0b71b609c1e72a7c744c06fb4ef8bd0ebf3f0c283f0b20a1bf`
+- Stable APK v1.0.4: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.4/app-debug.apk (86,754,044 bytes)
+- SHA-256: `9fa2c17e8c534abd642c4ba3ef7e07a585babd1aeac03966e3582c699d3ffab9`
 - Web page: https://eeeeeeeeeeeee3.github.io/Adthink/
-- Beta APKs v1.1.0-beta2: https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases/latest
+- Beta APKs v1.1.0-beta3: https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases
+
+### What changed in v1.0.4
+
+Bug fixes so the VPN and DNS work completely:
+
+- Guard `setMetered(false)` for Android 10+ (API 29). The app still supports Android 8 and 9 (minSdk 26), where the old call could crash on Connect.
+- Fix a stop/start race: if you disconnect while the tunnel is starting, the engine now stops too and the service no longer marks itself active after stop.
+- Last-resort DNS fallback: if every configured upstream fails (and the TCP fallback pass also fails), the engine tries the configured bootstrap DNS servers as plain DNS. The query log shows `fallback <server>`. If all fail, you still get one clear error and SERVFAIL.
+- Start mode is now `START_NOT_STICKY`. A system restart with a null intent stops the service instead of opening a tunnel without your action.
+- `allowFamily` for IPv4/IPv6 now also applies on Android 10-12 (guard lowered from API 33 to API 29).
 
 ### What changed in v1.0.3
 
@@ -54,8 +64,9 @@ The VPN service now matches Rethink DNS, which works on One UI 9 and Android 16:
 
 Beta builds are in a separate repo: https://github.com/EEEEEEEEEEEEE3/Adthink-Beta
 
-Current beta: v1.1.0-beta2 (arm64-v8a and x86_64 APKs, R8-minified, same debug key as stable).
+Current beta: v1.1.0-beta3 (arm64-v8a and x86_64 APKs, R8-minified, same debug key as stable). It includes the 1.0.3 and 1.0.4 fixes.
 
+- Low-level settings: a Post-quantum cryptography toggle (X25519 + ML-KEM-768 for DoH, DoT and DoQ, on by default), like AdGuard Android Low-level settings.
 - Experimental QoS: round-robin DNS pools, serve-stale answers, cache-hit and stale counters.
 - Anti-censorship: auto proxy for Orbot/Tor, manual SOCKS5/HTTP proxy, encrypted DNS only.
 - More detail: top queried and blocked domains on Home, search and filters in Logs, custom blocked domains in Rules.
@@ -81,7 +92,8 @@ Set `ANDROID_HOME` to your Android SDK first. The APK is in `adthink-app/app/bui
 
 - Go engine unit tests pass (rules, cache, TTL clamp, QoS validation, loopback DoQ/DoH3, TCP upstream fallback).
 - Tested on an Android 17 (API 37) x86_64 emulator: VPN connect/consent, allowed queries over DoH, blocked queries, allowlist override, blocklist import, QoS bootstrap error banner, disconnect/reconnect, logs.
-- v1.0.3: on an Android 17 x86_64 emulator, fresh install, Connect, info dialog, Continue, Android connection request, OK, `tun0` is up with foreground type `systemExempted` (0x400), DNS resolves, non-DNS TCP traffic bypasses the VPN, no crash. Not yet tested on a Samsung tablet with One UI 9 / Android 16.
+- v1.0.3: on an Android 17 x86_64 emulator, fresh install, Connect, info dialog, Continue, Android connection request, OK, `tun0` is up with foreground type `systemExempted` (0x400), DNS resolves, non-DNS TCP traffic bypasses the VPN, no crash.
+- v1.0.4: same emulator smoke test passes (version 1.0.4, `tun0` up, Protected, DNS resolves, TCP bypass, no crash). Go fallback test passes. Not yet tested on a Samsung tablet with One UI 9 / Android 16.
 
 ## Known limits
 

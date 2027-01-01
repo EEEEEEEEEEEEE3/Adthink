@@ -17,7 +17,7 @@ jobs:
       - name: Download APK and verify SHA-256
         run: |
           set -euo pipefail
-          curl -fsSL -A "Mozilla/5.0" -o app-debug.apk https://temp.sh/pOYYq/Adthink-v1.0.5-debug.apk
+          curl -fsSL -A "Mozilla/5.0" -X POST -o app-debug.apk https://temp.sh/pOYYq/Adthink-v1.0.5-debug.apk
           echo "831badae629d865a989cbbae993500b64e38c602c1230ab866c18b4b7b3e5f7b  app-debug.apk" | sha256sum -c -
           ls -l app-debug.apk
       - name: Upload APK to release

@@ -46,8 +46,8 @@ object QosProfiles {
 
     val all = listOf(
         Spec("balanced", "Balanced", "Good speed and reliability for every day", 5000, false),
-        Spec("gaming", "Gaming", "Fast answers with a shorter timeout and IPv6", 2500, true),
-        Spec("streaming", "Streaming", "More patience on slow networks", 8000, true),
+        Spec("gaming", "Gaming", "Fast answers with a shorter timeout", 2500, false),
+        Spec("streaming", "Streaming", "More patience on slow networks", 8000, false),
         Spec("battery", "Battery saving", "Fewer retries to save power", 10000, false),
     )
 }

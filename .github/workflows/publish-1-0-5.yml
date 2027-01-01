@@ -1,0 +1,36 @@
+name: Publish v1.0.5 APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-1-0-5.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK and verify SHA-256
+        run: |
+          set -euo pipefail
+          curl -fsSL -A "Mozilla/5.0" -o app-debug.apk https://temp.sh/pOYYq/Adthink-v1.0.5-debug.apk
+          echo "831badae629d865a989cbbae993500b64e38c602c1230ab866c18b4b7b3e5f7b  app-debug.apk" | sha256sum -c -
+          ls -l app-debug.apk
+      - name: Upload APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.5 app-debug.apk --repo "${{ github.repository }}" --clobber
+      - name: Remove temporary workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git rm -q .github/workflows/publish-1-0-5.yml
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Remove temporary publish workflow"
+          git push origin HEAD:main

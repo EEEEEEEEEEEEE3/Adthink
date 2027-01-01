@@ -4,19 +4,28 @@ Adthink is a new DNS VPN and ad blocker for Android. It has a new app, a new UI 
 
 This repo was Rethink Boosted before. It is now the Adthink project.
 
-Beta repo (experimental QoS, storage and RAM work): https://github.com/EEEEEEEEEEEEE3/Adthink-Beta
+Beta repo (experimental QoS, anti-censorship, storage and RAM work): https://github.com/EEEEEEEEEEEEE3/Adthink-Beta
 
 ## Download
 
-- APK v1.0.1: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.1/app-debug.apk (86,697,112 bytes)
-- SHA-256: `e0c43267528825cf8fba01b9a05a224e2be9ad5c3b138b4780c99796dde160c2`
+- APK v1.0.2: https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.2/app-debug.apk (86,697,292 bytes)
+- SHA-256: `36f08dd0ed6b24c99907c67d9567308b9936f34d7acdb9795fe577eb56405d67`
 - Web page: https://eeeeeeeeeeeee3.github.io/Adthink/
+
+### What changed in v1.0.2
+
+The VPN service now matches Rethink DNS, which works on One UI 9 and Android 16:
+
+- Service declaration: `exported=true`, foreground types `systemExempted|connectedDevice`, `stopWithTask=false`, always-on and lockdown meta-data.
+- Start with `startForegroundService`; call `startForeground` at once with type `systemExempted` (fallback `connectedDevice`).
+- Builder: `setConfigureIntent`, `allowFamily` for IPv4 and IPv6 in DNS-only mode, `establish()` on the main thread.
+- First-time in-app info dialog before the Android VPN connection request.
+- Clear error messages for lockdown mode, cancelled consent and start failures. Logcat tag `AdthinkVPN`.
 
 ### What changed in v1.0.1
 
-- Fix: the VPN connection request now shows when you tap Connect. The app no longer asks for notification permission first. On some devices (for example Samsung Galaxy Tab A11+ 5G), chaining the two dialogs stopped the VPN request from showing.
-- VPN start and permission errors now show in the app banner. Details are in logcat with tag `AdthinkVPN`.
-- The full app and engine source is now in this repo.
+- Fix: the VPN connection request now shows when you tap Connect. The app no longer asks for notification permission first.
+- Full app and engine source is in this repo.
 
 ## Features
 
@@ -50,7 +59,7 @@ Set `ANDROID_HOME` to your Android SDK first. The APK is in `adthink-app/app/bui
 
 - Go engine unit tests pass (including cache, TTL clamp, QoS validation, loopback DoQ/DoH3).
 - Tested on an Android 17 (API 37) x86_64 emulator: VPN connect/consent, allowed queries over DoH, blocked queries (0.0.0.0), allowlist override, blocklist import from Downloads, custom profile URL validation, QoS bootstrap error banner, disconnect/reconnect, logs.
-- v1.0.1: on an Android 17 x86_64 emulator, fresh install, tap Connect, VPN connection request shows directly, tap OK, tunnel is up (tun0), DNS resolves. Not yet tested on a Samsung Galaxy Tab A11+ 5G.
+- v1.0.2: on an Android 17 x86_64 emulator, fresh install, tap Connect, info dialog, Continue, Android connection request, OK, tunnel is up (tun0, foreground type systemExempted), DNS resolves, non-DNS TCP traffic bypasses the VPN. Not yet tested on a Samsung tablet with One UI 9 / Android 16.
 
 ## Known limits
 

@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	engineVersion     = "Adthink Engine 1.0.1 (AdGuard dnsproxy v0.87.1)"
+	engineVersion     = "Adthink Engine 1.0.2 (AdGuard dnsproxy v0.87.1)"
 	defaultTimeout    = 5 * time.Second
 	maxLogEntries     = 1000
 	oldUpstreamGrace  = 30 * time.Second

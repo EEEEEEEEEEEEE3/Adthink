@@ -343,7 +343,7 @@ fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
         SectionLabel("About")
         ACard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Adthink 1.0.1", color = AC.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Adthink 1.0.2", color = AC.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))
             Text(

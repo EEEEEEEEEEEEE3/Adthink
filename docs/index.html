@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adthink - DNS VPN and blocker</title>
+<meta name="description" content="Adthink is a DNS VPN and ad blocker for Android, built on AdGuard dnsproxy.">
+<style>
+:root{--bg:#070d18;--card:#0e1728;--line:#1d2b45;--text:#e8eef8;--muted:#8ea0bd;--em:#22d39a;--blue:#5aa7ff;--red:#ff6b7a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(34,211,154,.16),transparent),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--em);text-decoration:none}main{max-width:1000px;margin:0 auto;padding:28px 20px 70px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--em),var(--blue));display:grid;place-items:center;color:#06251c;font-size:22px}
+nav a{color:var(--muted);margin-left:18px;font-size:14px}nav a:hover{color:var(--text)}
+.hero{padding:64px 0 36px;text-align:center}
+.hero h1{font-size:clamp(32px,6vw,56px);line-height:1.1;margin:0 0 16px;letter-spacing:-1.5px}
+.hero h1 span{background:linear-gradient(90deg,var(--em),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:640px;margin:0 auto 28px;font-size:18px}
+.btn{display:inline-block;background:var(--em);color:#06251c;font-weight:700;padding:14px 26px;border-radius:999px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:10px;font-weight:600}
+.meta{color:var(--muted);font-size:12px;margin-top:14px;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:11px;color:var(--em);border:1px solid rgba(34,211,154,.35);border-radius:999px;padding:2px 9px;margin-bottom:10px}
+h2{font-size:22px;margin:48px 0 14px;letter-spacing:-.5px}
+ul{color:var(--muted);padding-left:20px}li{margin:4px 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><div class="logo">&#9889;</div>Adthink</div>
+nav><a href="#features">Features</a><a href="#parts">Parts</a><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">GitHub</a></nav>
+</header>
+<section class="hero">
+<h1>Private DNS.<br><span>Block ads and trackers.</span></h1>
+<p>Adthink is a new DNS VPN for Android. It filters your DNS with blocklists, races DNS pools and speaks every modern DNS protocol with the AdGuard dnsproxy engine.</p>
+<a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.0/app-debug.apk">Download APK v1.0.0</a>
+<a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.0">Release notes</a>
+<div class="meta">APK SHA-256: 211bbba98554167597a9e28a9ea0eddbaf9103403093cc523b5c24d84051545f</div>
+</section>
+<h2 id="features">Features</h2>
+<div class="grid">
+<div class="card"><span class="tag">Protocols</span><h3>Every main DNS protocol</h3><p>DoH (https://), DoH3 (h3://), DoQ (quic://), DoT (tls://), DNSCrypt (sdns://), plain DNS (udp:// / tcp://).</p></div>
+<div class="card"><span class="tag">No ports</span><h3>Ports are optional</h3><p>Use each protocol default: 443 for DoH/DoH3, 853 for DoQ/DoT, 53 for plain DNS. Add a port only when you need it.</p></div>
+<div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order.</p></div>
+<div class="card"><span class="tag">Rules</span><h3>Blocklist upload</h3><p>Import hosts files or domain lists up to 10 MB. Enable, delete, and keep an allowlist that always wins.</p></div>
+<div class="card"><span class="tag">QoS</span><h3>Tuning profiles</h3><p>Balanced, Gaming, Streaming and Battery saving. Timeout, prefer IPv6 and allow insecure TLS.</p></div>
+<div class="card"><span class="tag">Logs</span><h3>Query log</h3><p>See blocked and allowed domains with type, latency and result.</p></div>
+</div>
+<h2 id="parts">Parts used</h2>
+<div class="grid">
+<div class="card"><h3>AdGuard dnsproxy v0.87.1</h3><p>The DNS engine. Written in Go and wrapped with gomobile.</p></div>
+<div class="card"><h3>Android VpnService</h3><p>DNS-only tunnel. Only the local DNS address goes into the tunnel.</p></div>
+<div class="card"><h3>Jetpack Compose</h3><p>New UI with 5 tabs: Home, DNS, Rules, Logs, Settings.</p></div>
+</div>
+<h2>Current limits</h2>
+<ul>
+<li>ODoH is not included yet. dnsproxy does not support ODoH.</li>
+<li>The tunnel handles IPv4 UDP DNS only. TCP DNS fallback is not included.</li>
+<li>The APK is debug-signed and was not tested on a real device here.</li>
+</ul>
+<footer><span>Adthink v1.0.0 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
+</main>
+</body>
+</html>

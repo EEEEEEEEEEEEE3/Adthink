@@ -11,8 +11,8 @@ android {
         applicationId = "com.adthink.vpn"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.5"
     }
 
     buildFeatures {
@@ -41,7 +41,6 @@ android {
 }
 
 dependencies {
-    implementation(files("libs/adthink-engine.aar"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))

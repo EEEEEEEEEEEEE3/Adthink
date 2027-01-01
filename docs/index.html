@@ -37,21 +37,21 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 </header>
 <section class="hero">
 <h1>Private DNS.<br><span>Block ads and trackers.</span></h1>
-<p>Adthink is a new DNS VPN for Android. It filters your DNS with blocklists, races DNS pools and speaks every modern DNS protocol with the AdGuard dnsproxy engine.</p>
-<a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.4/app-debug.apk">Download APK v1.0.4</a>
-<a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.4">Release notes</a>
+<p>Adthink is a new DNS VPN for Android. It filters your DNS with blocklists, races DNS pools and speaks every modern DNS protocol with the Adthink Rust engine.</p>
+<a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.5/app-debug.apk">Download APK v1.0.5</a>
+<a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.5">Release notes</a>
 <a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases/latest">Beta APK</a>
-<div class="meta">APK SHA-256: 9fa2c17e8c534abd642c4ba3ef7e07a585babd1aeac03966e3582c699d3ffab9</div>
+<div class="meta">APK v1.0.5 (32,096,664 bytes) - debug-signed - SHA-256: 831badae629d865a989cbbae993500b64e38c602c1230ab866c18b4b7b3e5f7b</div>
 </section>
 <h2 id="beta">Beta</h2>
 <div class="grid">
-<div class="card"><span class="tag">Beta</span><h3>Adthink Beta</h3><p>Test builds for experimental QoS, anti-censorship, post-quantum DNS encryption and storage/RAM work. Beta builds are unstable, debug-signed and may break. Use stable v1.0.4 for daily use.</p></div>
+<div class="card"><span class="tag">Beta</span><h3>Adthink Beta</h3><p>Test builds for experimental QoS, anti-censorship, post-quantum DNS encryption and storage/RAM work. Beta builds are unstable, debug-signed and may break. Use stable v1.0.5 for daily use.</p></div>
 <div class="card"><span class="tag">Low-level settings</span><h3>Post-quantum cryptography</h3><p>New Low-level settings section with a Post-quantum cryptography toggle (on by default). It uses X25519 + ML-KEM-768 (X25519MLKEM768) for DoH, DoT and DoQ, like AdGuard's Low-level settings. Off uses classic X25519.</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Experimental QoS</h3><p>Round-robin DNS pools, stale-answer fallback (up to 24 hours old, 30 s TTL), and cache-hit and stale counters on Home.</p></div>
 <div class="card"><span class="tag">Anti-censorship</span><h3>Proxy and leak control</h3><p>Auto proxy for Orbot/Tor (local SOCKS5/HTTP proxy), a manual SOCKS5/HTTP proxy URL, and encrypted-DNS-only mode that blocks plain UDP/TCP DNS.</p></div>
 <div class="card"><span class="tag">Details</span><h3>More detailed app</h3><p>Top queried and top blocked domains on Home, search and All/Blocked/Allowed/Errors filters in Logs, and custom blocked domains in Rules.</p></div>
 <div class="card"><span class="tag">Size</span><h3>Smaller APKs, lower RAM</h3><p>One APK per CPU type (arm64-v8a and x86_64), R8-minified release build with custom icons, and hashed block rules for lower RAM.</p></div>
-<div class="card"><span class="tag">VPN</span><h3>Stable 1.0.4 fixes included</h3><p>Own DNS engine excluded from the VPN, allowBypass and underlying networks, lockdown off, TCP fallback pass for DoH/DoT/TCP, last-resort bootstrap DNS fallback, stop/start race fix, API 29 guard, START_NOT_STICKY, and Rethink-style foreground service types.</p></div>
+<div class="card"><span class="tag">VPN</span><h3>Stable 1.0.5 Rust engine</h3><p>The engine is now written in Rust (libadthink.so). Always-on VPN with Block connections without VPN uses a full tunnel. All 1.0.4 fixes are included: last-resort bootstrap DNS fallback, stop/start race fix, API 29 guard, START_NOT_STICKY, and Rethink-style foreground service types.</p></div>
 </div>
 <p class="meta"><a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta">Beta repo on GitHub</a> &nbsp;&middot;&nbsp; <a href="https://github.com/EEEEEEEEEEEEE3/Adthink-Beta/releases">Beta releases</a> &nbsp;&middot;&nbsp; Current beta: v1.1.0-beta3</p>
 <h2 id="features">Features</h2>
@@ -60,25 +60,25 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <div class="card"><span class="tag">No ports</span><h3>Ports are optional</h3><p>Use each protocol default: 443 for DoH/DoH3, 853 for DoQ/DoT, 53 for plain DNS. Add a port only when you need it.</p></div>
 <div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order. The default AdGuard pool uses DoQ + DoH3 + DoH, so it still works when QUIC is blocked. If all servers fail, a TCP fallback retries DoH, DoT and TCP DNS, then bootstrap plain DNS is the last resort.</p></div>
 <div class="card"><span class="tag">Rules</span><h3>Blocklist upload</h3><p>Import hosts files or domain lists up to 10 MB. Enable, delete, and keep an allowlist that always wins.</p></div>
-<div class="card"><span class="tag">VPN</span><h3>One UI 9 / Android 16 fixes</h3><p>Adthink's DNS engine stays outside the VPN, the service follows the active network, and lockdown is off so the app never blocks all traffic. v1.0.4 also fixes the Android 8/9 crash, a stop/start race, and adds a last-resort DNS fallback.</p></div>
+<div class="card"><span class="tag">VPN</span><h3>One UI 9 / Android 16 fixes</h3><p>Adthink's DNS engine stays outside the VPN and the service follows the active network. With Always-on VPN plus "Block connections without VPN" (lockdown) it switches to a full tunnel, so apps keep internet. v1.0.5 is built on the Rust engine with these fixes (Android 8/9 crash guard, stop/start race, last-resort DNS fallback).</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Tuning profiles</h3><p>Balanced, Gaming, Streaming and Battery saving. Query timeout, prefer IPv6 and allow insecure TLS.</p></div>
 <div class="card"><span class="tag">QoS</span><h3>Cache, TTL and bootstrap</h3><p>DNS cache on or off, cache entries, minimum and maximum TTL, and custom bootstrap DNS servers.</p></div>
 <div class="card"><span class="tag">Logs</span><h3>Query log</h3><p>See blocked and allowed domains with type, latency and result.</p></div>
 </div>
 <h2 id="parts">Parts used</h2>
 <div class="grid">
-<div class="card"><h3>AdGuard dnsproxy v0.87.1</h3><p>The DNS engine. Written in Go and wrapped with gomobile.</p></div>
-<div class="card"><h3>Android VpnService</h3><p>DNS-only tunnel. Only the local DNS address goes into the tunnel.</p></div>
+<div class="card"><h3>Adthink Rust engine</h3><p>The DNS engine is written in Rust (<code>libadthink.so</code>). It reads DNS from the TUN, applies block and allow rules, caches answers and talks DoH, DoH3, DoQ, DoT, DNSCrypt and plain DNS.</p></div>
+<div class="card"><h3>Android VpnService</h3><p>DNS-only tunnel by default. In lockdown, a full tunnel carries all IPv4/IPv6 TCP/UDP traffic through the engine.</p></div>
 <div class="card"><h3>Jetpack Compose</h3><p>New UI with 5 tabs: Home, DNS, Rules, Logs, Settings.</p></div>
 </div>
 <h2>Current limits</h2>
 <ul>
-<li>ODoH is not included yet. dnsproxy does not support ODoH.</li>
-<li>The tunnel handles IPv4 UDP DNS only. TCP DNS fallback inside the tunnel is not included.</li>
-<li>The APK is debug-signed. It was tested on an Android 17 x86_64 emulator, not yet on a Samsung tablet with One UI 9 / Android 16.</li>
-<li>Lockdown mode (Block connections without VPN) is off by design: a DNS-only VPN cannot carry other apps' traffic in lockdown.</li>
+<li>ODoH is not included yet.</li>
+<li>DNSCrypt supports direct resolvers with XSalsa20-Poly1305 certificates only (no relays, no XChaCha20 certificates).</li>
+<li>DNS-only mode handles IPv4 UDP DNS only. Lockdown full tunnel forwards IPv4/IPv6 TCP and UDP and answers DNS over TCP; IPv4 fragments and oversized UDP replies are dropped.</li>
+<li>The APK is debug-signed. The Rust engine and lockdown full tunnel (Always-on VPN + Block connections without VPN) were tested on an Android 16 x86_64 emulator, including boot with lockdown on and toggling lockdown while connected. Not yet tested on a Samsung tablet with One UI 9 / Android 16; the arm64-v8a library was built but not run on a device.</li>
 </ul>
-<footer><span>Adthink v1.0.4 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
+<footer><span>Adthink v1.0.5 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
 </main>
 </body>
 </html>

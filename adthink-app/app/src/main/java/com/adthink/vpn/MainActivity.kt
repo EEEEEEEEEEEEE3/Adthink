@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         try {
             AlertDialog.Builder(this)
                 .setTitle("VPN connection request")
-                .setMessage("Android will ask you to allow Adthink to set up a VPN connection. Adthink uses it only for DNS filtering. Tap Continue, then tap OK on the Android dialog.")
+                .setMessage("Android will ask you to allow Adthink to set up a VPN connection. Adthink uses it for DNS filtering. With Always-on VPN and 'Block connections without VPN', Adthink uses a full tunnel so apps keep internet. Tap Continue, then tap OK on the Android dialog.")
                 .setCancelable(true)
                 .setPositiveButton("Continue") { _, _ -> launchConsent(consent) }
                 .setNegativeButton("Cancel", null)

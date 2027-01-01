@@ -332,7 +332,7 @@ fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Mode: DNS-only VPN. Only DNS goes through the local tunnel; other device traffic is not routed through Adthink. The tunnel handles IPv4 UDP DNS.",
+                "Mode: DNS-only VPN by default. Only DNS goes through the local tunnel; other device traffic is not routed through Adthink. With Always-on VPN and 'Block connections without VPN' (lockdown), Adthink switches to a full tunnel: all IPv4 and IPv6 TCP/UDP traffic goes through the engine so apps keep internet.",
                 color = AC.Muted,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -347,7 +347,7 @@ fun SettingsScreen(store: AppStore, revision: Int, onChange: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Adthink is a DNS-only VPN that blocks ads and trackers. Its DNS protocol engine is AdGuard dnsproxy (MIT license), built as a native Go library.",
+                "Adthink is a DNS VPN and ad blocker. By default only DNS goes through the tunnel; lockdown mode uses a full tunnel. Its DNS protocol engine is AdGuard dnsproxy (MIT license), built as a native Go library.",
                 color = AC.Muted,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,

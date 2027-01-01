@@ -46,13 +46,14 @@
                 android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
                 android:value="true" />
             <!--
-                DNS-only VPN: it cannot carry non-DNS traffic. Opt out of lockdown
-                ("Block connections without VPN") so the system does not pick
-                Adthink for a mode that would block every other app.
+                Lockdown ("Block connections without VPN") is supported: while
+                lockdown is on, Adthink routes all IPv4/IPv6 traffic through the
+                engine (full tunnel) and forwards non-DNS TCP/UDP traffic, so
+                apps keep internet. Without lockdown it stays DNS-only.
             -->
             <meta-data
                 android:name="android.net.VpnService.SUPPORTS_LOCKDOWN"
-                android:value="false" />
+                android:value="true" />
         </service>
 
     </application>

@@ -1,11 +1,9 @@
-name: Attach APK to release
+name: Attach Adthink APK
 
 on:
   push:
-    branches: [main]
     paths:
       - '.github/workflows/attach-apk.yml'
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,12 +12,11 @@ jobs:
   attach:
     runs-on: ubuntu-latest
     steps:
-      - name: Download APK and verify SHA-256
+      - name: Download APK
         run: |
-          set -euo pipefail
-          curl -fsS --retry 3 --retry-delay 5 -A "Mozilla/5.0" -X POST -o app-fdroid-full-arm64-v8a-debug.apk "https://temp.sh/iodcA/app-fdroid-full-arm64-v8a-debug.apk"
-          echo "91aee8de562d912f82fc87f4fa6b8702ca79e9deb14a093781503c680c1c507a  app-fdroid-full-arm64-v8a-debug.apk" | sha256sum -c -
-      - name: Upload asset to v1.0.0 release
+          curl -fsSL -A "Mozilla/5.0" -X POST -o app-debug.apk "https://temp.sh/doAbw/adthink-debug.apk"
+          echo "211bbba98554167597a9e28a9ea0eddbaf9103403093cc523b5c24d84051545f  app-debug.apk" | sha256sum -c -
+      - name: Upload to release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.0 app-fdroid-full-arm64-v8a-debug.apk --repo "${{ github.repository }}" --clobber
+        run: gh release upload v1.0.0 app-debug.apk --repo "${{ github.repository }}" --clobber

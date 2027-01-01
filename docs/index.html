@@ -40,15 +40,16 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <p>Adthink is a new DNS VPN for Android. It filters your DNS with blocklists, races DNS pools and speaks every modern DNS protocol with the AdGuard dnsproxy engine.</p>
 <a class="btn" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/download/v1.0.0/app-debug.apk">Download APK v1.0.0</a>
 <a class="btn ghost" href="https://github.com/EEEEEEEEEEEEE3/Adthink/releases/tag/v1.0.0">Release notes</a>
-<div class="meta">APK SHA-256: 211bbba98554167597a9e28a9ea0eddbaf9103403093cc523b5c24d84051545f</div>
+<div class="meta">APK SHA-256: d571f282eff87a7da74abd630958d8ecf019e01bdcf6f33cee78702776213b04</div>
 </section>
 <h2 id="features">Features</h2>
 <div class="grid">
 <div class="card"><span class="tag">Protocols</span><h3>Every main DNS protocol</h3><p>DoH (https://), DoH3 (h3://), DoQ (quic://), DoT (tls://), DNSCrypt (sdns://), plain DNS (udp:// / tcp://).</p></div>
 <div class="card"><span class="tag">No ports</span><h3>Ports are optional</h3><p>Use each protocol default: 443 for DoH/DoH3, 853 for DoQ/DoT, 53 for plain DNS. Add a port only when you need it.</p></div>
-<div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order.</p></div>
+<div class="card"><span class="tag">Pools</span><h3>DNS pools</h3><p>Add two or more servers. Pick Fastest answer to race them, or Failover in order. The default AdGuard pool uses DoQ + DoH3 + DoH, so it still works when QUIC is blocked.</p></div>
 <div class="card"><span class="tag">Rules</span><h3>Blocklist upload</h3><p>Import hosts files or domain lists up to 10 MB. Enable, delete, and keep an allowlist that always wins.</p></div>
-<div class="card"><span class="tag">QoS</span><h3>Tuning profiles</h3><p>Balanced, Gaming, Streaming and Battery saving. Timeout, prefer IPv6 and allow insecure TLS.</p></div>
+<div class="card"><span class="tag">QoS</span><h3>Tuning profiles</h3><p>Balanced, Gaming, Streaming and Battery saving. Query timeout, prefer IPv6 and allow insecure TLS.</p></div>
+<div class="card"><span class="tag">QoS</span><h3>Cache, TTL and bootstrap</h3><p>DNS cache on or off, cache entries, minimum and maximum TTL, and custom bootstrap DNS servers.</p></div>
 <div class="card"><span class="tag">Logs</span><h3>Query log</h3><p>See blocked and allowed domains with type, latency and result.</p></div>
 </div>
 <h2 id="parts">Parts used</h2>
@@ -60,8 +61,8 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <h2>Current limits</h2>
 <ul>
 <li>ODoH is not included yet. dnsproxy does not support ODoH.</li>
-<li>The tunnel handles IPv4 UDP DNS only. TCP DNS fallback is not included.</li>
-<li>The APK is debug-signed and was not tested on a real device here.</li>
+<li>The tunnel handles IPv4 UDP DNS only. TCP DNS fallback inside the tunnel is not included.</li>
+<li>The APK is debug-signed. It was tested on an Android 17 x86_64 emulator, but not yet on a physical phone.</li>
 </ul>
 <footer><span>Adthink v1.0.0 - package com.adthink.vpn</span><span><a href="https://github.com/EEEEEEEEEEEEE3/Adthink">Source on GitHub</a></span></footer>
 </main>
